@@ -2067,3 +2067,12 @@ html {
         font-size: 13px;
     }
 }
+
+
+html {
+    scroll-behavior: smooth;
+}
+
+#pub {
+    scroll-margin-top: 80px;
+}
