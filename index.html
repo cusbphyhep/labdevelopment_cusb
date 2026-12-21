@@ -413,7 +413,6 @@
          <span class="dot" onclick="currentSlide(3)"></span>
     </div>
 
-    <script src="app.js"></script>
 
     <!-- Hero Section -->
     <header class="hero">
@@ -1483,7 +1482,7 @@
                     <h4>Quick Links</h4>
                     <a href="#research">Research Areas</a>
                     <a href="#faculty">Faculties</a>
-                    <a href="#publications">Publications</a>
+                    <a href="#pub">Publications</a>
                     <a href="#facilities">Facilities</a>
                 </div>
             </div>
@@ -1499,31 +1498,6 @@
   
 <script>
 
-    if (!navbar) return;
-
-/* HOME → TOP OF PAGE */
-const homeLink = document.querySelector('.nav-menu > li:first-child > a');
-
-if (homeLink) {
-    homeLink.addEventListener('click', function (event) {
-        event.preventDefault();
-
-        window.scrollTo({
-            top: 0,
-            behavior: 'smooth'
-        });
-    });
-}
-
-/* ACTIVE MAIN NAVIGATION */
-navLinks.forEach(function (link) {
-    link.addEventListener("click", function () {
-        navLinks.forEach(function (item) {
-            item.classList.remove("active");
-        });
-        this.classList.add("active");
-    });
-});
 
     
 document.addEventListener("DOMContentLoaded", function () {
