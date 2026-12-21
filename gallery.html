@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Photographs from the HEP-Detector Development Lab, Central University of South Bihar.">
+<title>Photo Gallery | HEP-Detector Development Lab</title>
+<style>
+  /* Gallery palette matches the homepage's cream and teal theme. */
+  :root {
+    color-scheme: light;
+    --bg: #fcfcf9; --surface: #fffffd; --text: #13343b;
+    --muted: #626c71; --primary: #21808d; --active: #fff;
+    --border: #e0ded8; --soft: #edf4f4;
+    --shadow: 0 6px 22px #13343b0d;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1f2121; --surface: #262828; --text: #f5f5f5;
+    --muted: #b6c0c3; --primary: #32b8c6; --active: #102e32;
+    --border: #41484a; --soft: #253d40; --shadow: 0 6px 22px #0003;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 Arial, Helvetica, sans-serif; min-height: 100vh;
+    display: flex; flex-direction: column; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+  a { color: inherit; }
+  .navbar { position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--border); }
+  .nav-menu { list-style: none; display: flex; padding: 0; margin: 0; align-items: stretch; overflow-x: auto; }
+  .nav-menu li { flex: 1 0 auto; }
+  .nav-menu a { display: flex; align-items: center; justify-content: center; padding: 16px 18px; font-size: 14px; text-decoration: none; white-space: nowrap; }
+  .nav-menu a:hover, .nav-menu a[aria-current="page"] { background: var(--soft); color: var(--primary); }
+  .nav-menu a[aria-current="page"] { box-shadow: inset 0 -3px var(--primary); }
+  main { flex: 1; width: min(1200px, calc(100% - 64px)); margin: 0 auto; padding: 38px 0 68px; }
+  .topline { display:flex; align-items:center; justify-content:space-between; gap: 16px; }
+  .breadcrumb { color: var(--muted); font-size: 13px; }
+  .breadcrumb a { text-decoration: none; }
+  .breadcrumb a:hover { color: var(--primary); text-decoration: underline; }
+  .theme-toggle { border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); padding: 7px 12px; }
+  .heading { text-align: center; margin: 27px auto 30px; }
+  .heading h1 { color: var(--primary); font-size: clamp(32px, 4vw, 46px); line-height: 1.15; letter-spacing: -1.4px; margin: 0; }
+  .heading h1::after { content: ""; display: block; width: 70px; height: 3px; margin: 15px auto 12px; border-radius: 2px; background: var(--primary); }
+  .heading p { margin: 0; color: var(--muted); font-size: 15px; }
+  .filters { display:flex; flex-wrap: wrap; justify-content:center; gap: 9px; padding-bottom: 27px; border-bottom: 1px solid var(--border); }
+  .filter { padding: 8px 15px; border: 1px solid var(--border); border-radius: 30px; background: var(--surface); color: var(--text); font-size: 13px; transition: background .18s, border-color .18s; }
+  .filter:hover { border-color: var(--primary); color: var(--primary); }
+  .filter[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--active); }
+  .gallery-header { margin: 25px 0 16px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .gallery-header h2 { margin: 0; font-size: 20px; font-weight: 600; }
+  #photo-count { font-size: 13px; color: var(--muted); }
+  .gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .gallery-grid[data-two-columns="true"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .photo-card { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow); }
+  .photo-card.featured { grid-column: span 2; }
+  .photo-button { width: 100%; display: block; border: 0; padding: 0; position: relative; background: var(--soft); color: var(--text); text-align: center; overflow: hidden; }
+  .photo-frame { aspect-ratio: 4/3; position: relative; display: grid; place-items: center; overflow: hidden; }
+  .featured .photo-frame { aspect-ratio: 16/9; }
+  .photo-frame img { width: 100%; height: 100%; display: block; object-fit: cover; position: absolute; inset: 0; transition: transform .35s ease; }
+  .photo-button:hover img { transform: scale(1.045); }
+  .photo-button::after { content: "↗"; position: absolute; right: 12px; bottom: 12px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; font-size: 22px; font-weight: bold; background: #102e32cf; color: #fff; }
+  .photo-fallback { max-width: 26ch; padding: 12px; color: var(--muted); font-size: 13px; }
+  .photo-card figcaption { padding: 15px 17px 18px; }
+  .photo-category { color: var(--primary); font-weight: 600; font-size: 12px; margin: 0 0 4px; }
+  .photo-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; }
+  .photo-meta { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+  .empty { padding: 56px 22px; text-align: center; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); background: var(--surface); }
+  .empty h3 { color: var(--text); margin: 0 0 8px; font-size: 19px; }
+  [hidden] { display: none !important; }
+  .footer { background: var(--text); color: var(--bg); margin-top: auto; }
+  .footer-inner { max-width: 1200px; margin: auto; padding: 26px 32px; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .footer p { margin: 2px 0; font-size: 13px; opacity: .85; }
+  .footer a { text-underline-offset: 3px; font-size: 13px; }
+  /* Native modal dialog: keyboard focus is confined to the photo viewer. */
+  .viewer { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: none; background: #10191a; color: #fff; }
+  .viewer:not([open]) { display: none; }
+  .viewer[open] { display: flex; flex-direction: column; }
+  .viewer::backdrop { background: #10191a; }
+  .viewer-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 22px; }
+  .viewer-top p { margin: 0; font-size: 14px; color: #dae4e4; }
+  .viewer-button { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #ffffff38; border-radius: 50%; background: #ffffff13; color: #fff; font-size: 24px; flex-shrink: 0; }
+  .viewer-button:hover { background: #ffffff28; }
+  .viewer-button:disabled { opacity: .35; cursor: default; }
+  .viewer-stage { min-height: 0; flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 20px; }
+  .viewer-image-wrap { flex: 1; height: 100%; min-width: 0; display: grid; place-items: center; }
+  #viewer-image { max-height: 100%; max-width: 100%; width: auto; height: auto; object-fit: contain; }
+  #viewer-missing { text-align: center; color: #cdd8d8; }
+  .viewer-caption { text-align: center; padding: 18px 22px 27px; }
+  .viewer-caption h2 { margin: 0; font-size: 18px; color: #fff; }
+  .viewer-caption p { margin: 4px 0 0; font-size: 13px; color: #cdd8d8; }
+  @media (max-width: 900px) {
+    main { width: calc(100% - 40px); }
+    .gallery-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width: 560px) {
+    main { width: calc(100% - 28px); padding-top: 22px; }
+    .nav-menu a { padding: 13px 14px; font-size: 12px; }
+    .heading { margin: 25px 0; }
+    .filters { gap: 7px; }
+    .filter { padding: 7px 11px; font-size: 12px; }
+    .gallery-grid, .gallery-grid[data-two-columns="true"] { grid-template-columns: minmax(0,1fr); gap: 15px; }
+    .photo-card.featured { grid-column: auto; }
+    .featured .photo-frame { aspect-ratio: 4/3; }
+    .viewer-stage { padding: 0 8px; gap: 7px; }
+    .viewer-button { width: 36px; height: 36px; }
+    .footer-inner { padding: 22px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<nav class="navbar" aria-label="Main navigation">
+  <ul class="nav-menu">
+    <li><a href="index.html#top">HOME</a></li>
+    <li><a href="index.html#faculty">STAFF</a></li>
+    <li><a href="index.html#scholar">STUDENTS</a></li>
+    <li><a href="index.html#research">PROJECTS/OPPORTUNITIES</a></li>
+    <li><a href="index.html#pub">PUBLICATIONS</a></li>
+    <li><a href="gallery.html" aria-current="page">GALLERY</a></li>
+    <li><a href="index.html#contact">CONTACT US</a></li>
+  </ul>
+</nav>
+<main>
+  <div class="topline">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Home</a> / <span aria-current="page">Gallery</span></nav>
+    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode">☾ Dark</button>
+  </div>
+  <header class="heading">
+    <h1>Photo Gallery</h1>
+    <p>HEP-Detector Development Lab · Central University of South Bihar</p>
+  </header>
+  <div class="filters" aria-label="Filter photographs">
+    <button class="filter" type="button" data-filter="all" aria-pressed="true">All Photos</button>
+    <button class="filter" type="button" data-filter="team" aria-pressed="false">Our Team</button>
+    <button class="filter" type="button" data-filter="instrumentation" aria-pressed="false">Laboratory &amp; Instrumentation</button>
+    <button class="filter" type="button" data-filter="research" aria-pressed="false">Experiments &amp; Research</button>
+    <button class="filter" type="button" data-filter="events" aria-pressed="false">Events &amp; Conferences</button>
+    <button class="filter" type="button" data-filter="campus" aria-pressed="false">Campus Life</button>
+  </div>
+  <div class="gallery-header">
+    <h2 id="category-title">All Photos</h2>
+    <span id="photo-count" role="status" aria-live="polite"></span>
+  </div>
+  <div id="gallery-grid" class="gallery-grid" aria-labelledby="category-title"></div>
+  <section id="empty-gallery" class="empty" hidden>
+    <h3>No photos published yet</h3>
+    <p>Photographs in this category will appear here when added.</p>
+    <button id="show-all" class="filter" type="button">View all photos</button>
+  </section>
+  <noscript><p>Please enable JavaScript to filter and view the gallery.</p></noscript>
+</main>
+<footer class="footer">
+  <div class="footer-inner">
+    <div><strong>HEP-Detector Development Lab</strong><p>Central University of South Bihar · Gaya, Bihar, India</p></div>
+    <a href="index.html">Return to laboratory homepage</a>
+  </div>
+</footer>
+<dialog id="viewer" class="viewer" aria-label="Full-screen photograph viewer">
+  <div class="viewer-top">
+    <p id="viewer-counter" aria-live="polite"></p>
+    <button class="viewer-button" type="button" id="viewer-close" aria-label="Close photograph viewer" autofocus>×</button>
+  </div>
+  <div class="viewer-stage">
+    <button class="viewer-button" type="button" id="viewer-prev" aria-label="Previous photograph">‹</button>
+    <div class="viewer-image-wrap">
+      <img id="viewer-image" alt="">
+      <p id="viewer-missing" hidden>Photograph unavailable. Check that the image file is present.</p>
+    </div>
+    <button class="viewer-button" type="button" id="viewer-next" aria-label="Next photograph">›</button>
+  </div>
+  <div class="viewer-caption">
+    <h2 id="viewer-title"></h2>
+    <p id="viewer-meta"></p>
+  </div>
+</dialog>
+<script>
+/*
+  ADD MORE PHOTOGRAPHS HERE.
+  Categories: team, instrumentation, research, events, campus.
+  Upload the image to the existing image/ folder, then add an object:
+  { src: "image/my-photo.jpg", category: "research",
+    title: "Detector test setup", meta: "CUSB, 2026" },
+  Use actual dates and names. No HTML/CSS change is needed.
+*/
+const photos = [
+  { src: "image/lab_pic.jpg", category: "team", title: "Faculty and laboratory members", meta: "Central University of South Bihar", featured: true },
+  { src: "image/grp5.jpg", category: "events", title: "26th International Conference", meta: "IIT BHU · 2024" },
+  { src: "image/conf2.jpg", category: "events", title: "National Conference", meta: "CUSB, Bihar · 2026" },
+  { src: "image/ncaiconference.jpg", category: "events", title: "Parallel talk at NCAI", meta: "Central University of South Bihar" }
+];
+const labels = {
+  all: "All Photos",
+  team: "Our Team",
+  instrumentation: "Laboratory & Instrumentation",
+  research: "Experiments & Research",
+  events: "Events & Conferences",
+  campus: "Campus Life"
+};
+const grid = document.getElementById("gallery-grid");
+const filters = [...document.querySelectorAll(".filter[data-filter]")];
+const viewer = document.getElementById("viewer");
+const fullImage = document.getElementById("viewer-image");
+const missing = document.getElementById("viewer-missing");
+const prev = document.getElementById("viewer-prev");
+const next = document.getElementById("viewer-next");
+let visible = [], activeIndex = 0, lastTrigger = null;
+
+function element(tag, className, content) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (content !== undefined) el.textContent = content;
+  return el;
+}
+function selectedCategory() {
+  const hash = location.hash.slice(1).toLowerCase();
+  return Object.hasOwn(labels, hash) ? hash : "all";
+}
+function renderGallery(category) {
+  visible = photos.filter(photo => category === "all" || photo.category === category);
+  grid.replaceChildren();
+  grid.dataset.twoColumns = String(visible.length === 4);
+  filters.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.filter === category)));
+  document.getElementById("category-title").textContent = labels[category];
+  document.getElementById("photo-count").textContent = visible.length + (visible.length === 1 ? " photograph" : " photographs");
+  document.getElementById("empty-gallery").hidden = visible.length !== 0;
+  visible.forEach((photo, index) => {
+    const card = element("figure", "photo-card");
+    if (category === "all" && visible.length >= 5 && photo.featured) card.classList.add("featured");
+    const button = element("button", "photo-button");
+    button.type = "button";
+    button.setAttribute("aria-label", "View photograph: " + photo.title);
+    const frame = element("div", "photo-frame");
+    const fallback = element("span", "photo-fallback", "Photograph unavailable");
+    fallback.hidden = true;
+    const image = document.createElement("img");
+    image.alt = photo.title;
+    image.loading = index < 2 ? "eager" : "lazy";
+    image.addEventListener("error", () => { image.hidden = true; fallback.hidden = false; });
+    image.src = photo.src;
+    frame.append(fallback, image);
+    button.append(frame);
+    button.addEventListener("click", () => openViewer(index, button));
+    const caption = document.createElement("figcaption");
+    caption.append(
+      element("p", "photo-category", labels[photo.category]),
+      element("h3", "photo-title", photo.title),
+      element("p", "photo-meta", photo.meta || "")
+    );
+    card.append(button, caption);
+    grid.append(card);
+  });
+}
+function changeCategory(category) {
+  if (selectedCategory() === category) renderGallery(category);
+  else location.hash = category;
+}
+filters.forEach(button => button.addEventListener("click", () => changeCategory(button.dataset.filter)));
+document.getElementById("show-all").addEventListener("click", () => changeCategory("all"));
+window.addEventListener("hashchange", () => {
+  if (viewer.open) viewer.close();
+  renderGallery(selectedCategory());
+});
+function renderViewer() {
+  const photo = visible[activeIndex];
+  if (!photo) return;
+  fullImage.hidden = false;
+  missing.hidden = true;
+  fullImage.alt = photo.title;
+  fullImage.src = photo.src;
+  document.getElementById("viewer-title").textContent = photo.title;
+  document.getElementById("viewer-meta").textContent = photo.meta || "";
+  document.getElementById("viewer-counter").textContent = (activeIndex + 1) + " / " + visible.length;
+  prev.disabled = next.disabled = visible.length < 2;
+}
+fullImage.addEventListener("error", () => { fullImage.hidden = true; missing.hidden = false; });
+function openViewer(index, trigger) {
+  activeIndex = index;
+  lastTrigger = trigger;
+  renderViewer();
+  viewer.showModal();
+  document.body.style.overflow = "hidden";
+}
+function moveViewer(offset) {
+  if (visible.length < 2) return;
+  activeIndex = (activeIndex + offset + visible.length) % visible.length;
+  renderViewer();
+}
+prev.addEventListener("click", () => moveViewer(-1));
+next.addEventListener("click", () => moveViewer(1));
+document.getElementById("viewer-close").addEventListener("click", () => viewer.close());
+viewer.addEventListener("keydown", event => {
+  if (event.key === "ArrowLeft") { event.preventDefault(); moveViewer(-1); }
+  if (event.key === "ArrowRight") { event.preventDefault(); moveViewer(1); }
+});
+viewer.addEventListener("close", () => {
+  document.body.style.overflow = "";
+  if (lastTrigger?.isConnected) lastTrigger.focus({ preventScroll: true });
+});
+let startX = 0;
+fullImage.addEventListener("touchstart", e => { startX = e.changedTouches[0].clientX; }, {passive: true});
+fullImage.addEventListener("touchend", e => {
+  const delta = e.changedTouches[0].clientX - startX;
+  if (Math.abs(delta) > 65) moveViewer(delta < 0 ? 1 : -1);
+}, {passive:true});
+const themeBtn = document.getElementById("theme-toggle");
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  themeBtn.textContent = theme === "dark" ? "☀ Light" : "☾ Dark";
+  themeBtn.setAttribute("aria-label", theme === "dark" ? "Switch to light mode" : "Switch to dark mode");
+}
+let storedTheme;
+try { storedTheme = localStorage.getItem("gallery-theme"); } catch {}
+applyTheme(storedTheme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+themeBtn.addEventListener("click", () => {
+  const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  applyTheme(theme);
+  try { localStorage.setItem("gallery-theme", theme); } catch {}
+});
+renderGallery(selectedCategory());
+</script>
+</body>
+</html>
